@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Million to Rupees Sheet</title>
+
+<style>
+    body {
+        font-family: "Segoe UI", sans-serif;
+        background: #e0e5ec;
+        display: flex;
+        justify-content: center;
+        padding: 40px;
+        color: #333;
+    }
+
+    .box {
+        background: #e0e5ec;
+        padding: 30px;
+        border-radius: 20px;
+        width: 750px;
+        height: 720px;
+        box-shadow: 
+            9px 9px 16px #a3b1c6,
+           -9px -9px 16px #ffffff;
+    }
+
+    h2, h3 {
+        text-align: center;
+        font-weight: 600;
+    }
+
+    input, select, button {
+        width: 90%;
+        padding: 12px;
+        margin-top: 12px;
+        font-size: 16px;
+        border: none;
+        border-radius: 12px;
+        background: #e0e5ec;
+        box-shadow: 
+            inset 4px 4px 8px #a3b1c6,
+            inset -4px -4px 8px #ffffff;
+        outline: none;
+    }
+
+    button {
+        box-shadow: 
+            6px 6px 12px #a3b1c6,
+           -6px -6px 12px #ffffff;
+        cursor: pointer;
+        font-weight: 800;
+    }
+
+    button:active {
+        box-shadow: 
+            inset 4px 4px 8px #a3b1c6,
+            inset -4px -4px 8px #ffffff;
+    }
+
+    .big-result {
+        margin-top: 20px;
+        font-size: 32px;
+        font-weight: bold;
+        text-align: center;
+        color: #2b7a4b;
+    }
+
+    .history {
+        margin-top: 25px;
+        padding-top: 15px;
+        border-top: 1px solid #ccc;
+        max-height: 220px;
+        overflow-y: auto;
+        font-size: 24px;
+    }
+
+    .row {
+        display: flex;
+        justify-content: flex-start; /* keep  everything aligned left */
+        align-items: center;
+        padding: 9px 0;
+        gap: 10px; /* minimal space between all items including buttons */
+    }
+
+    .row button {
+        padding: 4px 10px; /* smaller padding for compact buttons */
+        font-size: 12px;
+        border-radius: 6px;
+        width: auto;
+        margin-left: 5; /* remove extra spacing */
+    }
+
+    .controls {
+        display: flex;
+        gap: 12px;
+        margin-top: 50px;
+    }
+
+    @media print {
+    body { background: white; }
+
+    /* Hide all inputs, buttons, selects */
+    input, select, button, .controls, .calc-box {
+        display: none !important;
+    }
+
+    /* Remove neumorphism shadows */
+    .box {
+        box-shadow: none;
+        padding: 0;
+    }
+
+    /* Show only text nicely */
+    h2 {
+        text-align: center;
+        margin-bottom: 10px;
+    }
+
+    .big-result {
+        font-size: 22px;
+        margin-bottom: 15px;
+        color: black;
+    }
+
+    .history {
+        max-height: none !important;
+        overflow: visible !important;
+        font-size: 27px;
+        border: none;
+    }
+
+    .row {
+        justify-content: flex-start;
+    }
+
+    .row button {
+        display: none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="box" id="printArea">
+    <h2>Irfan's Million Calculator</h2>
+
+    <input type="number" id="millions" placeholder="Enter millions">
+    <select id="mainOp">
+        <option value="+">Add (+)</option>
+        <option value="-">Minus (-)</option>
+        <option value="*">Multiply (×)</option>
+        <option value="/">Divide (÷)</option>
+    </select>
+    <button onclick="convert()">Apply</button>
+
+    <div class="big-result" id="output">0 PKR</div>
+
+    <div class="history" id="history"></div>
+
+    <div class="calc-box">
+        <h3>Manual Calculator</h3>
+        <input type="number" id="num2" placeholder="Enter number">
+        <select id="operator">
+            <option value="+">+</option>
+            <option value="-">-</option>
+            <option value="*">×</option>
+            <option value="/">÷</option>
+        </select>
+        <button onclick="manualCalc()">Calculate</button>
+    </div>
+
+    <div class="controls">
+        <button onclick="resetAll()">Reset</button>
+        <button onclick="window.print()">Print</button>
+    </div>
+</div>
+
+<script>
+let currentValue = 0;
+let historyData = [];
+
+// Load saved data on page load
+window.onload = function () {
+    let savedHistory = localStorage.getItem("historyData");
+    let savedValue = localStorage.getItem("currentValue");
+
+    if (savedHistory) historyData = JSON.parse(savedHistory);
+    if (savedValue) currentValue = parseFloat(savedValue);
+
+    renderHistory();
+    updateOutput();
+};
+
+function convert() {
+    let millions = parseFloat(document.getElementById("millions").value);
+    let op = document.getElementById("mainOp").value;
+    let rupees = millions * 1000000;
+    applyOperation(op, rupees, millions + "M");
+}
+
+function manualCalc() {
+    let num = parseFloat(document.getElementById("num2").value);
+    let op = document.getElementById("operator").value;
+    applyOperation(op, num, num);
+}
+
+function applyOperation(op, value, label) {
+    let oldValue = currentValue;
+
+    if (op === "+") currentValue += value;
+    if (op === "-") currentValue -= value;
+    if (op === "*") currentValue *= value;
+    if (op === "/") currentValue /= value;
+
+    let text = oldValue.toLocaleString() + " " + op + " " + label + 
+               " = " + currentValue.toLocaleString();
+
+    historyData.push(text);
+    saveData();
+    renderHistory();
+    updateOutput();
+}
+
+function renderHistory() {
+    let historyDiv = document.getElementById("history");
+    historyDiv.innerHTML = "";
+
+    historyData.forEach((item, index) => {
+        let row = document.createElement("div");
+        row.className = "row";
+
+        let span = document.createElement("span");
+        span.innerText = item;
+
+        let editBtn = document.createElement("button");
+        editBtn.innerText = "Edit";
+        editBtn.onclick = () => editLine(index);
+
+        let delBtn = document.createElement("button");
+        delBtn.innerText = "Delete";
+        delBtn.onclick = () => deleteLine(index);
+
+        row.appendChild(span);
+        row.appendChild(editBtn);
+        row.appendChild(delBtn);
+        historyDiv.appendChild(row);
+    });
+}
+
+function editLine(index) {
+    let newText = prompt("Edit this line:", historyData[index]);
+    if (newText) {
+        historyData[index] = newText;
+        saveData();
+        renderHistory();
+    }
+}
+
+function deleteLine(index) {
+    if (confirm("Delete this entry?")) {
+        historyData.splice(index, 1);
+        saveData();
+        renderHistory();
+    }
+}
+
+function updateOutput() {
+    document.getElementById("output").innerText =
+       "Result: Rs. " + currentValue.toLocaleString();
+}
+
+function resetAll() {
+    if (confirm("Reset all data permanently?")) {
+        currentValue = 0;
+        historyData = [];
+        localStorage.clear();
+        renderHistory();
+        updateOutput();
+    }
+}
+
+function saveData() {
+    localStorage.setItem("historyData", JSON.stringify(historyData));
+    localStorage.setItem("currentValue", currentValue);
+}
+</script>
+
+</body>
+</html>
